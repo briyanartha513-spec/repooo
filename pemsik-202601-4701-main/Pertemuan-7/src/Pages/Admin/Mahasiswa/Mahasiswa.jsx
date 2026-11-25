@@ -5,7 +5,12 @@ import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
 import MahasiswaTable from "./MahasiswaTable";
 import MahasiswaModal from "./MahasiswaModal";
-import { mahasiswaList } from "@/Data/Dummy";
+import {
+  getAllMahasiswa,
+  createMahasiswa,
+  updateMahasiswa,
+  deleteMahasiswa,
+} from "@/api/mahasiswaService";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
@@ -14,34 +19,52 @@ const emptyForm = { nim: "", nama: "" };
 const Mahasiswa = () => {
   const navigate = useNavigate();
 
-  // State yang di-lift up: semua dikelola di parent
   const [mahasiswa, setMahasiswa] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [editId, setEditId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
 
-  // Simulasi delay fetch, nanti bisa diganti fetch API
+  // GET: ambil semua data mahasiswa dari API
   useEffect(() => {
-    const timer = setTimeout(() => setMahasiswa(mahasiswaList), 500);
-    return () => clearTimeout(timer);
+    const fetchMahasiswa = async () => {
+      try {
+        const res = await getAllMahasiswa();
+        setMahasiswa(res.data);
+      } catch (err) {
+        toastError(err.message);
+      }
+    };
+    fetchMahasiswa();
   }, []);
 
   const openAddModal = () => {
     setForm(emptyForm);
+    setEditId(null);
     setIsEdit(false);
     setIsModalOpen(true);
   };
 
   const handleEdit = (mhs) => {
     setForm({ nim: mhs.nim, nama: mhs.nama });
+    setEditId(mhs.id);
     setIsEdit(true);
     setIsModalOpen(true);
   };
 
+  // DELETE
   const handleDelete = (nim) => {
-    confirmDelete(() => {
-      setMahasiswa((prev) => prev.filter((mhs) => mhs.nim !== nim));
-      toastSuccess("Data berhasil dihapus");
+    const target = mahasiswa.find((mhs) => mhs.nim === nim);
+    if (!target) return;
+
+    confirmDelete(async () => {
+      try {
+        await deleteMahasiswa(target.id);
+        setMahasiswa((prev) => prev.filter((mhs) => mhs.id !== target.id));
+        toastSuccess("Data berhasil dihapus");
+      } catch (err) {
+        toastError(err.message);
+      }
     });
   };
 
@@ -50,7 +73,14 @@ const Mahasiswa = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const closeModal = () => {
+    setForm(emptyForm);
+    setEditId(null);
+    setIsEdit(false);
+    setIsModalOpen(false);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!form.nim.trim() || !form.nama.trim()) {
@@ -58,15 +88,19 @@ const Mahasiswa = () => {
       return;
     }
 
+    // PUT: edit data
     if (isEdit) {
-      confirmUpdate(() => {
-        setMahasiswa((prev) =>
-          prev.map((mhs) => (mhs.nim === form.nim ? { ...mhs, ...form } : mhs))
-        );
-        toastSuccess("Data berhasil diperbarui");
-        setForm(emptyForm);
-        setIsEdit(false);
-        setIsModalOpen(false);
+      confirmUpdate(async () => {
+        try {
+          const res = await updateMahasiswa(editId, form);
+          setMahasiswa((prev) =>
+            prev.map((mhs) => (mhs.id === editId ? res.data : mhs))
+          );
+          toastSuccess("Data berhasil diperbarui");
+          closeModal();
+        } catch (err) {
+          toastError(err.message);
+        }
       });
       return;
     }
@@ -76,10 +110,15 @@ const Mahasiswa = () => {
       return;
     }
 
-    setMahasiswa((prev) => [...prev, form]);
-    toastSuccess("Data berhasil ditambahkan");
-    setForm(emptyForm);
-    setIsModalOpen(false);
+    // POST: tambah data
+    try {
+      const res = await createMahasiswa(form);
+      setMahasiswa((prev) => [...prev, res.data]);
+      toastSuccess("Data berhasil ditambahkan");
+      closeModal();
+    } catch (err) {
+      toastError(err.message);
+    }
   };
 
   return (
@@ -103,7 +142,7 @@ const Mahasiswa = () => {
         isEdit={isEdit}
         form={form}
         onChange={handleChange}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeModal}
         onSubmit={handleSubmit}
       />
     </Card>
