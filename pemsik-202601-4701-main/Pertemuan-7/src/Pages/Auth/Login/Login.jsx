@@ -9,7 +9,8 @@ import Card from "@/Pages/Auth/Components/Card";
 import Heading from "@/Pages/Auth/Components/Heading";
 import Form from "@/Pages/Auth/Components/Form";
 
-import { dummyUser } from "@/Data/Dummy";
+import { loginUser } from "@/Api/authService";
+import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -18,23 +19,37 @@ const Login = () => {
     email: "",
     password: "",
   });
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const email = form.email.trim();
-    const { password } = form;
+    try {
+      setLoading(true);
+      const user = await loginUser({
+        email: form.email.trim(),
+        password: form.password,
+      });
 
-    if (email === dummyUser.email && password === dummyUser.password) {
-      localStorage.setItem("user", JSON.stringify(dummyUser));
+      if (!user) {
+        toastError("Email atau password salah!");
+        return;
+      }
+
+      // Jangan simpan password di localStorage
+      const { password: _pw, ...safeUser } = user;
+      localStorage.setItem("user", JSON.stringify(safeUser));
+      toastSuccess("Login berhasil!");
       navigate("/admin/dashboard");
-    } else {
-      alert("Email atau password salah!");
+    } catch {
+      toastError("Gagal terhubung ke server. Pastikan npm run server berjalan.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -81,13 +96,13 @@ const Login = () => {
           </Link>
         </div>
 
-        <Button type="submit" className="w-full">
-          Login
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? "Memproses..." : "Login"}
         </Button>
       </Form>
 
       <p className="text-sm text-center text-gray-600 mt-4">
-        Belum punya akun? <Link href="#">Daftar</Link>
+        Belum punya akun? <Link href="/register">Daftar</Link>
       </p>
     </Card>
   );

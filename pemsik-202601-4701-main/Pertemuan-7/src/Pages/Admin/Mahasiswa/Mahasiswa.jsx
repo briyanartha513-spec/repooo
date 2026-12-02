@@ -13,11 +13,18 @@ import {
 } from "@/api/mahasiswaService";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { nim: "", nama: "" };
 
 const Mahasiswa = () => {
   const navigate = useNavigate();
+
+  // Izin user yang sedang login
+  const user = getCurrentUser();
+  const canCreate = hasPermission(user, "mahasiswa:create");
+  const canEdit = hasPermission(user, "mahasiswa:edit");
+  const canDelete = hasPermission(user, "mahasiswa:delete");
 
   const [mahasiswa, setMahasiswa] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -127,13 +134,15 @@ const Mahasiswa = () => {
         <Heading as="h2" className="mb-0 text-left">
           Daftar Mahasiswa
         </Heading>
-        <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
+        {canCreate && (
+          <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
+        )}
       </div>
 
       <MahasiswaTable
         data={mahasiswa}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={canEdit ? handleEdit : undefined}
+        onDelete={canDelete ? handleDelete : undefined}
         onDetail={(nim) => navigate(`/admin/mahasiswa/${nim}`)}
       />
 

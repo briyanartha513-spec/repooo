@@ -13,11 +13,18 @@ import {
 } from "@/api/dosenService";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { nidn: "", nama: "", email: "" };
 
 const Dosen = () => {
   const navigate = useNavigate();
+
+  // Izin user yang sedang login
+  const user = getCurrentUser();
+  const canCreate = hasPermission(user, "dosen:create");
+  const canEdit = hasPermission(user, "dosen:edit");
+  const canDelete = hasPermission(user, "dosen:delete");
 
   const [dosen, setDosen] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -132,15 +139,15 @@ const Dosen = () => {
         <Heading as="h2" className="mb-0 text-left">
           Daftar Dosen
         </Heading>
-        <Button onClick={openAddModal}>+ Tambah Dosen</Button>
+        {canCreate && <Button onClick={openAddModal}>+ Tambah Dosen</Button>}
       </div>
 
       <DosenTable
         data={dosen}
         loading={loading}
         error={error}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={canEdit ? handleEdit : undefined}
+        onDelete={canDelete ? handleDelete : undefined}
         onDetail={(id) => navigate(`/admin/dosen/${id}`)}
       />
 

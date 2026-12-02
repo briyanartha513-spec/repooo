@@ -31,11 +31,12 @@ export const ROLE_PERMISSIONS = {
     "mata-kuliah:edit",
   ],
   mahasiswa: [
-    "dashboard:view",
-    "mahasiswa:view",
-    "dosen:view",
-    "mata-kuliah:view",
-  ],
+  "dashboard:view",
+  "mahasiswa:view",
+  "dosen:view",
+  "mata-kuliah:view",
+  "mata-kuliah:edit",
+],
 };
 
 export const getCurrentUser = () => {

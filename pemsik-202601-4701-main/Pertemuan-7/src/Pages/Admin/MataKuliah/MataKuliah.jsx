@@ -14,11 +14,18 @@ import {
 import { getAllDosen } from "@/api/dosenService";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { kode: "", nama: "", sks: "", semester: "", dosenId: "" };
 
 const MataKuliah = () => {
   const navigate = useNavigate();
+
+  // Izin user yang sedang login
+  const user = getCurrentUser();
+  const canCreate = hasPermission(user, "mata-kuliah:create");
+  const canEdit = hasPermission(user, "mata-kuliah:edit");
+  const canDelete = hasPermission(user, "mata-kuliah:delete");
 
   const [mataKuliah, setMataKuliah] = useState([]);
   const [dosenList, setDosenList] = useState([]);
@@ -158,7 +165,9 @@ const MataKuliah = () => {
         <Heading as="h2" className="mb-0 text-left">
           Daftar Mata Kuliah
         </Heading>
-        <Button onClick={openAddModal}>+ Tambah Mata Kuliah</Button>
+        {canCreate && (
+          <Button onClick={openAddModal}>+ Tambah Mata Kuliah</Button>
+        )}
       </div>
 
       <MataKuliahTable
@@ -166,8 +175,8 @@ const MataKuliah = () => {
         dosenList={dosenList}
         loading={loading}
         error={error}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={canEdit ? handleEdit : undefined}
+        onDelete={canDelete ? handleDelete : undefined}
         onDetail={(id) => navigate(`/admin/mata-kuliah/${id}`)}
       />
 

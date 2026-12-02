@@ -52,12 +52,16 @@ const DosenTable = ({
               <td className="py-2 px-4">{dsn.email}</td>
               <td className="py-2 px-4 text-center space-x-2">
                 <Button onClick={() => onDetail(dsn.id)}>Detail</Button>
-                <Button size="sm" variant="warning" onClick={() => onEdit(dsn)}>
-                  Edit
-                </Button>
-                <Button size="sm" variant="danger" onClick={() => onDelete(dsn.id)}>
-                  Hapus
-                </Button>
+                {onEdit && (
+                  <Button size="sm" variant="warning" onClick={() => onEdit(dsn)}>
+                    Edit
+                  </Button>
+                )}
+                {onDelete && (
+                  <Button size="sm" variant="danger" onClick={() => onDelete(dsn.id)}>
+                    Hapus
+                  </Button>
+                )}
               </td>
             </tr>
           ))}

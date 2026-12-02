@@ -45,7 +45,44 @@
       "id": 3
     }
   ],
-  "users": [],
+  "users": [
+    {
+      "nama": "gilgamesh",
+      "email": "gilgamesh@mail.com",
+      "password": "123412",
+      "role": "mahasiswa",
+      "permissions": [
+        "dashboard:view",
+        "mahasiswa:view",
+        "dosen:view",
+        "mata-kuliah:view"
+      ],
+      "id": 1
+    },
+    {
+      "nama": "Admin",
+      "email": "admin@mail.com",
+      "password": "123456",
+      "role": "admin",
+      "permissions": [
+        "dashboard:view",
+        "mahasiswa:view",
+        "mahasiswa:create",
+        "mahasiswa:edit",
+        "mahasiswa:delete",
+        "dosen:view",
+        "dosen:create",
+        "dosen:edit",
+        "dosen:delete",
+        "mata-kuliah:view",
+        "mata-kuliah:create",
+        "mata-kuliah:edit",
+        "mata-kuliah:delete",
+        "users:manage"
+      ],
+      "id": 2
+    }
+  ],
   "mahasiswa": [
     {
       "nim": "A11.2024.15712",

@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import Button from "@/Pages/Admin/Components/Button";
 import { confirmLogout } from "@/Utils/Helpers/SwalHelpers";
+import { getCurrentUser } from "@/Utils/Helpers/PermissionHelpers";
 
 const titles = {
   dashboard: "Dashboard",
@@ -12,6 +13,7 @@ const titles = {
 const Header = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const user = getCurrentUser();
 
   // Judul header mengikuti menu yang sedang dibuka: /admin/dosen -> "Dosen"
   const title = titles[pathname.split("/")[2]] || "Admin";
@@ -31,7 +33,13 @@ const Header = () => {
   return (
     <header className="bg-white shadow-md">
       <div className="flex justify-between items-center px-6 py-4">
-        <h1 className="text-2xl font-semibold text-gray-800">{title}</h1>
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-800">{title}</h1>
+          <p className="text-xs text-gray-500">
+            Login sebagai:{" "}
+            <span className="font-semibold">{user?.role || "-"}</span>
+          </p>
+        </div>
         <div className="relative">
           <Button
             onClick={toggleProfileMenu}
