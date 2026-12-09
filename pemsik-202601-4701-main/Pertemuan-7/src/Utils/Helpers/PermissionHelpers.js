@@ -3,6 +3,7 @@ export const MENUS = [
   { key: "mahasiswa", label: "Mahasiswa", actions: ["view", "create", "edit", "delete"] },
   { key: "dosen", label: "Dosen", actions: ["view", "create", "edit", "delete"] },
   { key: "mata-kuliah", label: "Mata Kuliah", actions: ["view", "create", "edit", "delete"] },
+  { key: "kelas", label: "Kelas", actions: ["view", "create", "edit", "delete"] },
   { key: "users", label: "Manajemen User", actions: ["manage"] },
 ];
 
@@ -29,14 +30,16 @@ export const ROLE_PERMISSIONS = {
     "mata-kuliah:view",
     "mata-kuliah:create",
     "mata-kuliah:edit",
+    "kelas:view",
   ],
   mahasiswa: [
-  "dashboard:view",
-  "mahasiswa:view",
-  "dosen:view",
-  "mata-kuliah:view",
-  "mata-kuliah:edit",
-],
+    "dashboard:view",
+    "mahasiswa:view",
+    "dosen:view",
+    "mata-kuliah:view",
+    "mata-kuliah:edit",
+    "kelas:view",
+  ],
 };
 
 export const getCurrentUser = () => {
@@ -47,7 +50,6 @@ export const getCurrentUser = () => {
   }
 };
 
-// User tanpa role (akun dummy / akun lama sebelum Tugas 9) dianggap punya semua izin
 export const getUserPermissions = (user) => {
   if (!user) return [];
   if (!user.role) return ALL_PERMISSIONS;

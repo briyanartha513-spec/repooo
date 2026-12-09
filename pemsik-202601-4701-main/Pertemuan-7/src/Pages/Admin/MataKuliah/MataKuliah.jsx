@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
@@ -6,14 +6,14 @@ import Button from "@/Pages/Admin/Components/Button";
 import MataKuliahTable from "./MataKuliahTable";
 import MataKuliahModal from "./MataKuliahModal";
 import {
-  getAllMataKuliah,
-  createMataKuliah,
-  updateMataKuliah,
-  deleteMataKuliah,
-} from "@/api/mataKuliahService";
-import { getAllDosen } from "@/api/dosenService";
+  useMataKuliah,
+  useCreateMataKuliah,
+  useUpdateMataKuliah,
+  useDeleteMataKuliah,
+} from "@/Utils/Hooks/useMataKuliah";
+import { useDosen } from "@/Utils/Hooks/useDosen";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { kode: "", nama: "", sks: "", semester: "", dosenId: "" };
@@ -21,43 +21,21 @@ const emptyForm = { kode: "", nama: "", sks: "", semester: "", dosenId: "" };
 const MataKuliah = () => {
   const navigate = useNavigate();
 
-  // Izin user yang sedang login
   const user = getCurrentUser();
   const canCreate = hasPermission(user, "mata-kuliah:create");
   const canEdit = hasPermission(user, "mata-kuliah:edit");
   const canDelete = hasPermission(user, "mata-kuliah:delete");
 
-  const [mataKuliah, setMataKuliah] = useState([]);
-  const [dosenList, setDosenList] = useState([]);
+  const { data: mataKuliah = [], isLoading, error } = useMataKuliah();
+  const { data: dosenList = [], isLoading: isLoadingDosen } = useDosen();
+  const { mutate: createMataKuliah } = useCreateMataKuliah();
+  const { mutate: updateMataKuliah } = useUpdateMataKuliah();
+  const { mutate: deleteMataKuliah } = useDeleteMataKuliah();
+
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // GET: ambil mata kuliah + dosen (untuk dropdown dan nama pengampu)
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const [resMk, resDosen] = await Promise.all([
-        getAllMataKuliah(),
-        getAllDosen(),
-      ]);
-      setMataKuliah(resMk.data);
-      setDosenList(resDosen.data);
-    } catch (err) {
-      setError(err.message);
-      toastError("Gagal memuat data mata kuliah");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
 
   const openAddModal = () => {
     setForm(emptyForm);
@@ -79,16 +57,9 @@ const MataKuliah = () => {
     setIsModalOpen(true);
   };
 
-  // DELETE
   const handleDelete = (id) => {
-    confirmDelete(async () => {
-      try {
-        await deleteMataKuliah(id);
-        setMataKuliah((prev) => prev.filter((mk) => mk.id !== id));
-        toastSuccess("Data berhasil dihapus");
-      } catch (err) {
-        toastError(err.message);
-      }
+    confirmDelete(() => {
+      deleteMataKuliah(id);
     });
   };
 
@@ -104,7 +75,7 @@ const MataKuliah = () => {
     setIsModalOpen(false);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     if (
@@ -126,19 +97,12 @@ const MataKuliah = () => {
       dosenId: Number(form.dosenId),
     };
 
-    // PUT: edit data
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          const res = await updateMataKuliah(editId, payload);
-          setMataKuliah((prev) =>
-            prev.map((mk) => (mk.id === editId ? res.data : mk))
-          );
-          toastSuccess("Data berhasil diperbarui");
-          closeModal();
-        } catch (err) {
-          toastError(err.message);
-        }
+      confirmUpdate(() => {
+        updateMataKuliah(
+          { id: editId, data: payload },
+          { onSuccess: () => closeModal() }
+        );
       });
       return;
     }
@@ -148,15 +112,7 @@ const MataKuliah = () => {
       return;
     }
 
-    // POST: tambah data
-    try {
-      const res = await createMataKuliah(payload);
-      setMataKuliah((prev) => [...prev, res.data]);
-      toastSuccess("Data berhasil ditambahkan");
-      closeModal();
-    } catch (err) {
-      toastError(err.message);
-    }
+    createMataKuliah(payload, { onSuccess: () => closeModal() });
   };
 
   return (
@@ -173,8 +129,8 @@ const MataKuliah = () => {
       <MataKuliahTable
         data={mataKuliah}
         dosenList={dosenList}
-        loading={loading}
-        error={error}
+        loading={isLoading || isLoadingDosen}
+        error={error?.message || ""}
         onEdit={canEdit ? handleEdit : undefined}
         onDelete={canDelete ? handleDelete : undefined}
         onDetail={(id) => navigate(`/admin/mata-kuliah/${id}`)}

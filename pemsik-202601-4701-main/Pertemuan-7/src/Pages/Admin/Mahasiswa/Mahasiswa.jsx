@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
@@ -6,13 +6,13 @@ import Button from "@/Pages/Admin/Components/Button";
 import MahasiswaTable from "./MahasiswaTable";
 import MahasiswaModal from "./MahasiswaModal";
 import {
-  getAllMahasiswa,
-  createMahasiswa,
-  updateMahasiswa,
-  deleteMahasiswa,
-} from "@/api/mahasiswaService";
+  useMahasiswa,
+  useCreateMahasiswa,
+  useUpdateMahasiswa,
+  useDeleteMahasiswa,
+} from "@/Utils/Hooks/useMahasiswa";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { nim: "", nama: "" };
@@ -20,30 +20,20 @@ const emptyForm = { nim: "", nama: "" };
 const Mahasiswa = () => {
   const navigate = useNavigate();
 
-  // Izin user yang sedang login
   const user = getCurrentUser();
   const canCreate = hasPermission(user, "mahasiswa:create");
   const canEdit = hasPermission(user, "mahasiswa:edit");
   const canDelete = hasPermission(user, "mahasiswa:delete");
 
-  const [mahasiswa, setMahasiswa] = useState([]);
+  const { data: mahasiswa = [] } = useMahasiswa();
+  const { mutate: createMahasiswa } = useCreateMahasiswa();
+  const { mutate: updateMahasiswa } = useUpdateMahasiswa();
+  const { mutate: deleteMahasiswa } = useDeleteMahasiswa();
+
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
-
-  // GET: ambil semua data mahasiswa dari API
-  useEffect(() => {
-    const fetchMahasiswa = async () => {
-      try {
-        const res = await getAllMahasiswa();
-        setMahasiswa(res.data);
-      } catch (err) {
-        toastError(err.message);
-      }
-    };
-    fetchMahasiswa();
-  }, []);
 
   const openAddModal = () => {
     setForm(emptyForm);
@@ -59,19 +49,12 @@ const Mahasiswa = () => {
     setIsModalOpen(true);
   };
 
-  // DELETE
   const handleDelete = (nim) => {
     const target = mahasiswa.find((mhs) => mhs.nim === nim);
     if (!target) return;
 
-    confirmDelete(async () => {
-      try {
-        await deleteMahasiswa(target.id);
-        setMahasiswa((prev) => prev.filter((mhs) => mhs.id !== target.id));
-        toastSuccess("Data berhasil dihapus");
-      } catch (err) {
-        toastError(err.message);
-      }
+    confirmDelete(() => {
+      deleteMahasiswa(target.id);
     });
   };
 
@@ -87,7 +70,7 @@ const Mahasiswa = () => {
     setIsModalOpen(false);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     if (!form.nim.trim() || !form.nama.trim()) {
@@ -95,19 +78,12 @@ const Mahasiswa = () => {
       return;
     }
 
-    // PUT: edit data
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          const res = await updateMahasiswa(editId, form);
-          setMahasiswa((prev) =>
-            prev.map((mhs) => (mhs.id === editId ? res.data : mhs))
-          );
-          toastSuccess("Data berhasil diperbarui");
-          closeModal();
-        } catch (err) {
-          toastError(err.message);
-        }
+      confirmUpdate(() => {
+        updateMahasiswa(
+          { id: editId, data: form },
+          { onSuccess: () => closeModal() }
+        );
       });
       return;
     }
@@ -117,15 +93,7 @@ const Mahasiswa = () => {
       return;
     }
 
-    // POST: tambah data
-    try {
-      const res = await createMahasiswa(form);
-      setMahasiswa((prev) => [...prev, res.data]);
-      toastSuccess("Data berhasil ditambahkan");
-      closeModal();
-    } catch (err) {
-      toastError(err.message);
-    }
+    createMahasiswa(form, { onSuccess: () => closeModal() });
   };
 
   return (

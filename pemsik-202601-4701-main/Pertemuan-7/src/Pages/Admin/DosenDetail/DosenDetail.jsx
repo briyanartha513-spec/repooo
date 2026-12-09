@@ -1,29 +1,13 @@
-import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
-import { getDosenById } from "@/api/dosenService";
+import { useDosenDetail } from "@/Utils/Hooks/useDosen";
 
 const DosenDetail = () => {
   const { id } = useParams();
-  const [dosen, setDosen] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: dosen, isLoading } = useDosenDetail(id);
 
-  useEffect(() => {
-    const fetchDetail = async () => {
-      try {
-        const res = await getDosenById(id);
-        setDosen(res.data);
-      } catch {
-        setDosen(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetail();
-  }, [id]);
-
-  if (loading) return <p>Memuat data...</p>;
+  if (isLoading) return <p>Memuat data...</p>;
 
   if (!dosen) {
     return <p className="text-red-600">Data dosen tidak ditemukan.</p>;

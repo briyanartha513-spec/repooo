@@ -1,37 +1,15 @@
-import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
-import { getMataKuliahById } from "@/api/mataKuliahService";
-import { getDosenById } from "@/api/dosenService";
+import { useMataKuliahDetail } from "@/Utils/Hooks/useMataKuliah";
+import { useDosenDetail } from "@/Utils/Hooks/useDosen";
 
 const MataKuliahDetail = () => {
   const { id } = useParams();
-  const [mk, setMk] = useState(null);
-  const [namaDosen, setNamaDosen] = useState("-");
-  const [loading, setLoading] = useState(true);
+  const { data: mk, isLoading } = useMataKuliahDetail(id);
+  const { data: dosen } = useDosenDetail(mk?.dosenId);
 
-  useEffect(() => {
-    const fetchDetail = async () => {
-      try {
-        const res = await getMataKuliahById(id);
-        setMk(res.data);
-        try {
-          const resDosen = await getDosenById(res.data.dosenId);
-          setNamaDosen(resDosen.data.nama);
-        } catch {
-          setNamaDosen("-");
-        }
-      } catch {
-        setMk(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetail();
-  }, [id]);
-
-  if (loading) return <p>Memuat data...</p>;
+  if (isLoading) return <p>Memuat data...</p>;
 
   if (!mk) {
     return <p className="text-red-600">Data mata kuliah tidak ditemukan.</p>;
@@ -60,7 +38,7 @@ const MataKuliahDetail = () => {
           </tr>
           <tr>
             <td className="py-2 px-4 font-medium">Dosen Pengampu</td>
-            <td className="py-2 px-4">{namaDosen}</td>
+            <td className="py-2 px-4">{dosen?.nama || "-"}</td>
           </tr>
         </tbody>
       </table>

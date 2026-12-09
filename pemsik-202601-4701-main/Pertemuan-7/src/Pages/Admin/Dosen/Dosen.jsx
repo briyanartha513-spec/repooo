@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
@@ -6,13 +6,13 @@ import Button from "@/Pages/Admin/Components/Button";
 import DosenTable from "./DosenTable";
 import DosenModal from "./DosenModal";
 import {
-  getAllDosen,
-  createDosen,
-  updateDosen,
-  deleteDosen,
-} from "@/api/dosenService";
+  useDosen,
+  useCreateDosen,
+  useUpdateDosen,
+  useDeleteDosen,
+} from "@/Utils/Hooks/useDosen";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
 
 const emptyForm = { nidn: "", nama: "", email: "" };
@@ -20,38 +20,20 @@ const emptyForm = { nidn: "", nama: "", email: "" };
 const Dosen = () => {
   const navigate = useNavigate();
 
-  // Izin user yang sedang login
   const user = getCurrentUser();
   const canCreate = hasPermission(user, "dosen:create");
   const canEdit = hasPermission(user, "dosen:edit");
   const canDelete = hasPermission(user, "dosen:delete");
 
-  const [dosen, setDosen] = useState([]);
+  const { data: dosen = [], isLoading, error } = useDosen();
+  const { mutate: createDosen } = useCreateDosen();
+  const { mutate: updateDosen } = useUpdateDosen();
+  const { mutate: deleteDosen } = useDeleteDosen();
+
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // GET: ambil semua data dosen
-  const fetchDosen = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const res = await getAllDosen();
-      setDosen(res.data);
-    } catch (err) {
-      setError(err.message);
-      toastError("Gagal memuat data dosen");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDosen();
-  }, []);
 
   const openAddModal = () => {
     setForm(emptyForm);
@@ -67,16 +49,9 @@ const Dosen = () => {
     setIsModalOpen(true);
   };
 
-  // DELETE
   const handleDelete = (id) => {
-    confirmDelete(async () => {
-      try {
-        await deleteDosen(id);
-        setDosen((prev) => prev.filter((dsn) => dsn.id !== id));
-        toastSuccess("Data berhasil dihapus");
-      } catch (err) {
-        toastError(err.message);
-      }
+    confirmDelete(() => {
+      deleteDosen(id);
     });
   };
 
@@ -92,7 +67,7 @@ const Dosen = () => {
     setIsModalOpen(false);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     if (!form.nidn.trim() || !form.nama.trim() || !form.email.trim()) {
@@ -100,19 +75,12 @@ const Dosen = () => {
       return;
     }
 
-    // PUT: edit data
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          const res = await updateDosen(editId, form);
-          setDosen((prev) =>
-            prev.map((dsn) => (dsn.id === editId ? res.data : dsn))
-          );
-          toastSuccess("Data berhasil diperbarui");
-          closeModal();
-        } catch (err) {
-          toastError(err.message);
-        }
+      confirmUpdate(() => {
+        updateDosen(
+          { id: editId, data: form },
+          { onSuccess: () => closeModal() }
+        );
       });
       return;
     }
@@ -122,15 +90,7 @@ const Dosen = () => {
       return;
     }
 
-    // POST: tambah data
-    try {
-      const res = await createDosen(form);
-      setDosen((prev) => [...prev, res.data]);
-      toastSuccess("Data berhasil ditambahkan");
-      closeModal();
-    } catch (err) {
-      toastError(err.message);
-    }
+    createDosen(form, { onSuccess: () => closeModal() });
   };
 
   return (
@@ -144,8 +104,8 @@ const Dosen = () => {
 
       <DosenTable
         data={dosen}
-        loading={loading}
-        error={error}
+        loading={isLoading}
+        error={error?.message || ""}
         onEdit={canEdit ? handleEdit : undefined}
         onDelete={canDelete ? handleDelete : undefined}
         onDetail={(id) => navigate(`/admin/dosen/${id}`)}

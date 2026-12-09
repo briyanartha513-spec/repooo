@@ -45,6 +45,58 @@
       "id": 3
     }
   ],
+  "kelas": [
+    {
+      "id": 1,
+      "kode_kelas": "A11.4401",
+      "nama_kelas": "Pemrograman Sisi Klien - A",
+      "ruang": "H.4.1",
+      "kapasitas": 40,
+      "mata_kuliah_id": 1,
+      "dosen_id": 1,
+      "mahasiswa_ids": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "kode_kelas": "A11.4402",
+      "nama_kelas": "Matematika Murni - B",
+      "ruang": "H.3.2",
+      "kapasitas": 35,
+      "mata_kuliah_id": 3,
+      "dosen_id": 3,
+      "mahasiswa_ids": [
+        5
+      ]
+    },
+    {
+      "kode_kelas": "12341231",
+      "nama_kelas": "pjok",
+      "ruang": "H.31",
+      "kapasitas": 41,
+      "mata_kuliah_id": 2,
+      "dosen_id": 2,
+      "mahasiswa_ids": [],
+      "id": 3
+    },
+    {
+      "kode_kelas": "A11.4408",
+      "nama_kelas": "IPS",
+      "hari": "Senin",
+      "ruang": "h.4.8",
+      "kapasitas": 40,
+      "mata_kuliah_id": 1,
+      "dosen_id": 3,
+      "mahasiswa_ids": [
+        4,
+        3,
+        5
+      ],
+      "id": 4
+    }
+  ],
   "users": [
     {
       "nama": "gilgamesh",
@@ -55,7 +107,8 @@
         "dashboard:view",
         "mahasiswa:view",
         "dosen:view",
-        "mata-kuliah:view"
+        "mata-kuliah:view",
+        "kelas:view"
       ],
       "id": 1
     },
@@ -78,6 +131,10 @@
         "mata-kuliah:create",
         "mata-kuliah:edit",
         "mata-kuliah:delete",
+        "kelas:view",
+        "kelas:create",
+        "kelas:edit",
+        "kelas:delete",
         "users:manage"
       ],
       "id": 2
