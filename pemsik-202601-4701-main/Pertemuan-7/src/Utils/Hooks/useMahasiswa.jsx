@@ -5,7 +5,7 @@ import {
   createMahasiswa,
   updateMahasiswa,
   deleteMahasiswa,
-} from "@/Api/mahasiswaService";
+} from "@/api/mahasiswaService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const parsePagedResponse = (res) => {

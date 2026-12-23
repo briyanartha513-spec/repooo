@@ -5,7 +5,7 @@ import {
   storeKelas,
   updateKelas,
   deleteKelas,
-} from "@/Api/kelasService";
+} from "@/api/kelasService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const parsePagedResponse = (res) => {

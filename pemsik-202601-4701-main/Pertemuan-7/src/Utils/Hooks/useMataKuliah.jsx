@@ -5,7 +5,7 @@ import {
   createMataKuliah,
   updateMataKuliah,
   deleteMataKuliah,
-} from "@/Api/mataKuliahService";
+} from "@/api/mataKuliahService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const parsePagedResponse = (res) => {
