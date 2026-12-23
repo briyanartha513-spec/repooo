@@ -1,12 +1,31 @@
 import { useState } from "react";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
+import TableFilterBar from "@/Pages/Admin/Components/TableFilterBar";
+import PaginationControls from "@/Pages/Admin/Components/PaginationControls";
 import { useUsers, useUpdateUser } from "@/Utils/Hooks/useUsers";
 import { confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import UserPermissionModal from "./UserPermissionModal";
 
 const Users = () => {
-  const { data: users = [], isLoading } = useUsers();
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(5);
+  const [sortBy, setSortBy] = useState("nama");
+  const [sortOrder, setSortOrder] = useState("asc");
+  const [search, setSearch] = useState("");
+
+  const { data: result = { data: [], total: 0 }, isLoading } = useUsers({
+    q: search,
+    _sort: sortBy,
+    _order: sortOrder,
+    _page: page,
+    _limit: limit,
+  });
+
+  const users = Array.isArray(result) ? result : result?.data ?? [];
+  const totalCount = result?.total ?? users.length;
+  const totalPages = Math.ceil(totalCount / limit);
+
   const { mutate: updateUser } = useUpdateUser();
 
   const [selectedUser, setSelectedUser] = useState(null);
@@ -26,6 +45,9 @@ const Users = () => {
     });
   };
 
+  const handlePrev = () => setPage((prev) => Math.max(prev - 1, 1));
+  const handleNext = () => setPage((prev) => Math.min(prev + 1, totalPages));
+
   return (
     <Card>
       <div className="mb-4">
@@ -36,6 +58,35 @@ const Users = () => {
           Atur role dan hak akses setiap pengguna
         </p>
       </div>
+
+      <TableFilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari nama, email, atau role..."
+        sortBy={sortBy}
+        onSortByChange={(val) => {
+          setSortBy(val);
+          setPage(1);
+        }}
+        sortOptions={[
+          { value: "nama", label: "Sort by Nama" },
+          { value: "email", label: "Sort by Email" },
+          { value: "role", label: "Sort by Role" },
+        ]}
+        sortOrder={sortOrder}
+        onSortOrderChange={(val) => {
+          setSortOrder(val);
+          setPage(1);
+        }}
+        limit={limit}
+        onLimitChange={(val) => {
+          setLimit(val);
+          setPage(1);
+        }}
+      />
 
       {isLoading ? (
         <p className="text-sm text-gray-500 py-6">Memuat data user...</p>
@@ -53,7 +104,10 @@ const Users = () => {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {users.map((usr, idx) => (
-                <tr key={usr.id} className={idx % 2 === 1 ? "bg-gray-50" : "bg-white"}>
+                <tr
+                  key={usr.id}
+                  className={idx % 2 === 1 ? "bg-gray-50" : "bg-white"}
+                >
                   <td className="py-3 px-4 font-medium">{usr.nama}</td>
                   <td className="py-3 px-4 text-gray-600">{usr.email}</td>
                   <td className="py-3 px-4">
@@ -78,6 +132,14 @@ const Users = () => {
           </table>
         </div>
       )}
+
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        onPrev={handlePrev}
+        onNext={handleNext}
+      />
 
       <UserPermissionModal
         isOpen={isModalOpen}

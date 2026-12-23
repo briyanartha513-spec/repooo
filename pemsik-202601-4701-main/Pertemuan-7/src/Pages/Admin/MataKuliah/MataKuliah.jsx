@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import TableFilterBar from "@/Pages/Admin/Components/TableFilterBar";
+import PaginationControls from "@/Pages/Admin/Components/PaginationControls";
 import MataKuliahTable from "./MataKuliahTable";
 import MataKuliahModal from "./MataKuliahModal";
 import {
@@ -26,8 +28,34 @@ const MataKuliah = () => {
   const canEdit = hasPermission(user, "mata-kuliah:edit");
   const canDelete = hasPermission(user, "mata-kuliah:delete");
 
-  const { data: mataKuliah = [], isLoading, error } = useMataKuliah();
-  const { data: dosenList = [], isLoading: isLoadingDosen } = useDosen();
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(5);
+  const [sortBy, setSortBy] = useState("nama");
+  const [sortOrder, setSortOrder] = useState("asc");
+  const [search, setSearch] = useState("");
+
+  const {
+    data: result = { data: [], total: 0 },
+    isLoading,
+    error,
+  } = useMataKuliah({
+    q: search,
+    _sort: sortBy,
+    _order: sortOrder,
+    _page: page,
+    _limit: limit,
+  });
+
+  const { data: mataKuliah = [] } = result;
+  const totalCount = result.total;
+  const totalPages = Math.ceil(totalCount / limit);
+
+  const { data: dosenResult = { data: [] }, isLoading: isLoadingDosen } =
+    useDosen({ _page: 1, _limit: 1000 });
+  const dosenList = Array.isArray(dosenResult)
+    ? dosenResult
+    : dosenResult?.data ?? [];
+
   const { mutate: createMataKuliah } = useCreateMataKuliah();
   const { mutate: updateMataKuliah } = useUpdateMataKuliah();
   const { mutate: deleteMataKuliah } = useDeleteMataKuliah();
@@ -115,6 +143,9 @@ const MataKuliah = () => {
     createMataKuliah(payload, { onSuccess: () => closeModal() });
   };
 
+  const handlePrev = () => setPage((prev) => Math.max(prev - 1, 1));
+  const handleNext = () => setPage((prev) => Math.min(prev + 1, totalPages));
+
   return (
     <Card>
       <div className="flex justify-between items-center mb-4">
@@ -126,6 +157,36 @@ const MataKuliah = () => {
         )}
       </div>
 
+      <TableFilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari kode atau nama mata kuliah..."
+        sortBy={sortBy}
+        onSortByChange={(val) => {
+          setSortBy(val);
+          setPage(1);
+        }}
+        sortOptions={[
+          { value: "nama", label: "Sort by Nama" },
+          { value: "kode", label: "Sort by Kode" },
+          { value: "sks", label: "Sort by SKS" },
+          { value: "semester", label: "Sort by Semester" },
+        ]}
+        sortOrder={sortOrder}
+        onSortOrderChange={(val) => {
+          setSortOrder(val);
+          setPage(1);
+        }}
+        limit={limit}
+        onLimitChange={(val) => {
+          setLimit(val);
+          setPage(1);
+        }}
+      />
+
       <MataKuliahTable
         data={mataKuliah}
         dosenList={dosenList}
@@ -134,6 +195,14 @@ const MataKuliah = () => {
         onEdit={canEdit ? handleEdit : undefined}
         onDelete={canDelete ? handleDelete : undefined}
         onDetail={(id) => navigate(`/admin/mata-kuliah/${id}`)}
+      />
+
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        onPrev={handlePrev}
+        onNext={handleNext}
       />
 
       <MataKuliahModal

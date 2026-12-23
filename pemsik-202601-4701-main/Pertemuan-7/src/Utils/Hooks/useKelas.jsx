@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   getAllKelas,
   getKelas,
@@ -8,11 +8,22 @@ import {
 } from "@/Api/kelasService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
-export const useKelas = () => {
+const parsePagedResponse = (res) => {
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const totalHeader = res?.headers?.["x-total-count"];
+  const parsedTotal = Number.parseInt(totalHeader ?? "", 10);
+  return {
+    data: rows,
+    total: Number.isNaN(parsedTotal) ? rows.length : parsedTotal,
+  };
+};
+
+export const useKelas = (query = {}) => {
   return useQuery({
-    queryKey: ["kelas"],
-    queryFn: getAllKelas,
-    select: (res) => res?.data ?? [],
+    queryKey: ["kelas", query],
+    queryFn: () => getAllKelas(query),
+    select: parsePagedResponse,
+    placeholderData: keepPreviousData,
   });
 };
 

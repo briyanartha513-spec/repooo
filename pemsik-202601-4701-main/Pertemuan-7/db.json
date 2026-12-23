@@ -17,17 +17,15 @@
       "nama": "Ujang",
       "email": "ujang@dosen.ac.id",
       "id": 3
+    },
+    {
+      "nidn": "0611018802",
+      "nama": "Kirana",
+      "email": "Kirana@mail.com",
+      "id": 4
     }
   ],
   "mataKuliah": [
-    {
-      "id": 1,
-      "kode": "TIF101",
-      "nama": "Pemrograman Sisi Klien",
-      "sks": 3,
-      "semester": 5,
-      "dosenId": 1
-    },
     {
       "kode": "9ok1l",
       "nama": "Cuci Kering",
@@ -43,6 +41,22 @@
       "semester": 2,
       "dosenId": 3,
       "id": 3
+    },
+    {
+      "kode": "TIF101",
+      "nama": "Sastra Jepang",
+      "sks": 3,
+      "semester": 2,
+      "dosenId": 4,
+      "id": 4
+    },
+    {
+      "kode": "TIF104",
+      "nama": "Kriptografi",
+      "sks": 2,
+      "semester": 7,
+      "dosenId": 1,
+      "id": 5
     }
   ],
   "kelas": [
@@ -95,6 +109,36 @@
         5
       ],
       "id": 4
+    },
+    {
+      "kode_kelas": "TI-02",
+      "nama_kelas": "Kelas R",
+      "hari": "Rabu",
+      "ruang": "H.4.2",
+      "kapasitas": 40,
+      "mata_kuliah_id": 4,
+      "dosen_id": 4,
+      "mahasiswa_ids": [
+        4,
+        3,
+        5
+      ],
+      "id": 5
+    },
+    {
+      "kode_kelas": "A11.4405",
+      "nama_kelas": "Kriptografi",
+      "hari": "Sabtu",
+      "ruang": "H.4.8",
+      "kapasitas": 40,
+      "mata_kuliah_id": 5,
+      "dosen_id": 5,
+      "mahasiswa_ids": [
+        3,
+        5,
+        4
+      ],
+      "id": 7
     }
   ],
   "users": [

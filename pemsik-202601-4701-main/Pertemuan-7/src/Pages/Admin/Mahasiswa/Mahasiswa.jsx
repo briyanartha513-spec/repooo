@@ -3,39 +3,39 @@ import { useNavigate } from "react-router-dom";
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
-import MahasiswaTable from "./MahasiswaTable";
-import MahasiswaModal from "./MahasiswaModal";
+import TableFilterBar from "@/Pages/Admin/Components/TableFilterBar";
+import PaginationControls from "@/Pages/Admin/Components/PaginationControls";
 import {
   useMahasiswa,
   useCreateMahasiswa,
   useUpdateMahasiswa,
   useDeleteMahasiswa,
 } from "@/Utils/Hooks/useMahasiswa";
+import { useKelas } from "@/Utils/Hooks/useKelas";
+import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { getCurrentUser, hasPermission } from "@/Utils/Helpers/PermissionHelpers";
+import MahasiswaTable from "./MahasiswaTable";
+import MahasiswaModal from "./MahasiswaModal";
 
 const emptyForm = { nim: "", nama: "" };
+const toArray = (res) => (Array.isArray(res) ? res : res?.data ?? []);
 
 const Mahasiswa = () => {
   const navigate = useNavigate();
-
   const user = getCurrentUser();
   const canCreate = hasPermission(user, "mahasiswa:create");
   const canEdit = hasPermission(user, "mahasiswa:edit");
   const canDelete = hasPermission(user, "mahasiswa:delete");
 
-  // State Pagination, Sort, dan Search
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(5);
   const [sortBy, setSortBy] = useState("nama");
   const [sortOrder, setSortOrder] = useState("asc");
   const [search, setSearch] = useState("");
 
-  const {
-    data: result = { data: [], total: 0 },
-    isLoading: isLoadingMahasiswa,
-  } = useMahasiswa({
+  const { data: result = { data: [], total: 0 }, isLoading, error } = useMahasiswa({
     q: search,
     _sort: sortBy,
     _order: sortOrder,
@@ -43,12 +43,18 @@ const Mahasiswa = () => {
     _limit: limit,
   });
 
-  const { data: mahasiswa = [] } = result;
-  const totalCount = result.total;
-  const totalPages = Math.ceil(totalCount / limit);
+  const mahasiswa = toArray(result);
+  const totalCount = result?.total ?? mahasiswa.length;
+  const totalPages = Math.max(Math.ceil(totalCount / limit), 1);
 
-  const { mutate: createMahasiswa } = useCreateMahasiswa();
-  const { mutate: updateMahasiswa } = useUpdateMahasiswa();
+  // Data penuh untuk hitung kolom "SKS Diambil" di MahasiswaTable
+  const { data: kelasResult } = useKelas({ _page: 1, _limit: 1000 });
+  const { data: mataKuliahResult } = useMataKuliah({ _page: 1, _limit: 1000 });
+  const kelasList = toArray(kelasResult);
+  const mataKuliahList = toArray(mataKuliahResult);
+
+  const { mutate: createMahasiswa, isPending: isCreating } = useCreateMahasiswa();
+  const { mutate: updateMahasiswa, isPending: isUpdating } = useUpdateMahasiswa();
   const { mutate: deleteMahasiswa } = useDeleteMahasiswa();
 
   const [form, setForm] = useState(emptyForm);
@@ -64,19 +70,17 @@ const Mahasiswa = () => {
   };
 
   const handleEdit = (mhs) => {
-    setForm({ nim: mhs.nim, nama: mhs.nama });
+    setForm({ nim: mhs.nim || "", nama: mhs.nama || "" });
     setEditId(mhs.id);
     setIsEdit(true);
     setIsModalOpen(true);
   };
 
-  const handleDelete = (nim) => {
-    const target = mahasiswa.find((mhs) => mhs.nim === nim);
-    if (!target) return;
-
-    confirmDelete(() => {
-      deleteMahasiswa(target.id);
-    });
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setEditId(null);
+    setIsEdit(false);
+    setForm(emptyForm);
   };
 
   const handleChange = (e) => {
@@ -84,37 +88,42 @@ const Mahasiswa = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const closeModal = () => {
-    setForm(emptyForm);
-    setEditId(null);
-    setIsEdit(false);
-    setIsModalOpen(false);
-  };
-
   const handleSubmit = (e) => {
     e.preventDefault();
-
     if (!form.nim.trim() || !form.nama.trim()) {
-      toastError("NIM dan Nama wajib diisi");
+      toastError("NIM dan Nama wajib diisi!");
+      return;
+    }
+
+    const payload = {
+      nim: form.nim.trim(),
+      nama: form.nama.trim(),
+    };
+
+    const duplicate = mahasiswa.some(
+      (m) => m.nim === payload.nim && Number(m.id) !== Number(editId)
+    );
+    if (duplicate) {
+      toastError("NIM sudah terdaftar!");
       return;
     }
 
     if (isEdit) {
       confirmUpdate(() => {
         updateMahasiswa(
-          { id: editId, data: form },
-          { onSuccess: () => closeModal() }
+          { id: editId, data: payload },
+          { onSuccess: closeModal }
         );
       });
-      return;
+    } else {
+      createMahasiswa(payload, { onSuccess: closeModal });
     }
+  };
 
-    if (mahasiswa.some((mhs) => mhs.nim === form.nim)) {
-      toastError("NIM sudah terdaftar!");
-      return;
-    }
-
-    createMahasiswa(form, { onSuccess: () => closeModal() });
+  const handleDelete = (id) => {
+    confirmDelete(() => {
+      deleteMahasiswa(id);
+    });
   };
 
   const handlePrev = () => setPage((prev) => Math.max(prev - 1, 1));
@@ -123,7 +132,7 @@ const Mahasiswa = () => {
   return (
     <Card>
       <div className="flex justify-between items-center mb-4">
-        <Heading as="h2" className="mb-0 text-left">
+        <Heading as="h2" className="mb-0 text-left text-blue-700">
           Daftar Mahasiswa
         </Heading>
         {canCreate && (
@@ -131,87 +140,62 @@ const Mahasiswa = () => {
         )}
       </div>
 
-      {/* Filter: Search, Sort, dan Per Page */}
-      <div className="flex flex-wrap gap-2 mb-4">
-        <input
-          type="text"
-          placeholder="Cari nama/NIM..."
-          className="border px-3 py-1.5 rounded flex-grow"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-
-        <select
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value);
-            setPage(1);
-          }}
-          className="border px-3 py-1.5 rounded"
-        >
-          <option value="nama">Sort by Nama</option>
-          <option value="nim">Sort by NIM</option>
-        </select>
-
-        <select
-          value={sortOrder}
-          onChange={(e) => {
-            setSortOrder(e.target.value);
-            setPage(1);
-          }}
-          className="border px-3 py-1.5 rounded"
-        >
-          <option value="asc">Asc</option>
-          <option value="desc">Desc</option>
-        </select>
-
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(Number(e.target.value));
-            setPage(1);
-          }}
-          className="border px-3 py-1.5 rounded"
-        >
-          <option value={5}>5 / halaman</option>
-          <option value={10}>10 / halaman</option>
-          <option value={25}>25 / halaman</option>
-        </select>
-      </div>
-
-      <MahasiswaTable
-        data={mahasiswa}
-        isLoading={isLoadingMahasiswa}
-        onEdit={canEdit ? handleEdit : undefined}
-        onDelete={canDelete ? handleDelete : undefined}
-        onDetail={(nim) => navigate(`/admin/mahasiswa/${nim}`)}
+      <TableFilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Cari nama/NIM..."
+        sortBy={sortBy}
+        onSortByChange={(val) => {
+          setSortBy(val);
+          setPage(1);
+        }}
+        sortOptions={[
+          { value: "nama", label: "Sort by Nama" },
+          { value: "nim", label: "Sort by NIM" },
+        ]}
+        sortOrder={sortOrder}
+        onSortOrderChange={(val) => {
+          setSortOrder(val);
+          setPage(1);
+        }}
+        limit={limit}
+        onLimitChange={(val) => {
+          setLimit(val);
+          setPage(1);
+        }}
       />
 
-      {/* Navigasi Pagination */}
-      <div className="flex justify-between items-center mt-4">
-        <p className="text-sm text-gray-600">
-          Halaman {totalPages === 0 ? 0 : page} dari {totalPages} (Total: {totalCount} data)
+      {error && (
+        <p className="text-sm text-red-600 mb-3">
+          {error?.message || "Gagal memuat data mahasiswa."}
         </p>
-        <div className="flex gap-2">
-          <button
-            className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded disabled:opacity-50"
-            onClick={handlePrev}
-            disabled={page === 1 || totalPages === 0}
-          >
-            Prev
-          </button>
-          <button
-            className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded disabled:opacity-50"
-            onClick={handleNext}
-            disabled={page >= totalPages || totalPages === 0}
-          >
-            Next
-          </button>
-        </div>
-      </div>
+      )}
+
+      {isLoading ? (
+        <p className="text-sm text-gray-500 py-8 text-center">
+          Memuat data mahasiswa...
+        </p>
+      ) : (
+        <MahasiswaTable
+          data={mahasiswa}
+          kelasList={kelasList}
+          mataKuliahList={mataKuliahList}
+          onDetail={(nim) => navigate(`/admin/mahasiswa/${nim}`)}
+          onEdit={canEdit ? handleEdit : undefined}
+          onDelete={canDelete ? handleDelete : undefined}
+        />
+      )}
+
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        onPrev={handlePrev}
+        onNext={handleNext}
+      />
 
       <MahasiswaModal
         isOpen={isModalOpen}
@@ -220,6 +204,7 @@ const Mahasiswa = () => {
         onChange={handleChange}
         onClose={closeModal}
         onSubmit={handleSubmit}
+        isSubmitting={isCreating || isUpdating}
       />
     </Card>
   );

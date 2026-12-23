@@ -1,7 +1,12 @@
 import axiosInstance from "./axiosInstance";
 
+const cleanParams = (params = {}) =>
+  Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== "" && v !== undefined && v !== null)
+  );
+
 export const getAllMahasiswa = (params = {}) =>
-  axiosInstance.get("/mahasiswa", { params });
+  axiosInstance.get("/mahasiswa", { params: cleanParams(params) });
 
 export const getMahasiswaByNim = (nim) =>
   axiosInstance.get("/mahasiswa", { params: { nim } });

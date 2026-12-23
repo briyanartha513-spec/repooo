@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   getAllDosen,
   getDosenById,
@@ -8,11 +8,22 @@ import {
 } from "@/Api/dosenService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
-export const useDosen = () => {
+const parsePagedResponse = (res) => {
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const totalHeader = res?.headers?.["x-total-count"];
+  const parsedTotal = Number.parseInt(totalHeader ?? "", 10);
+  return {
+    data: rows,
+    total: Number.isNaN(parsedTotal) ? rows.length : parsedTotal,
+  };
+};
+
+export const useDosen = (query = {}) => {
   return useQuery({
-    queryKey: ["dosen"],
-    queryFn: getAllDosen,
-    select: (res) => res?.data ?? [],
+    queryKey: ["dosen", query],
+    queryFn: () => getAllDosen(query),
+    select: parsePagedResponse,
+    placeholderData: keepPreviousData,
   });
 };
 

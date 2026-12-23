@@ -1,4 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
+import {
+  DEFAULT_MAX_SKS_DOSEN,
+  DEFAULT_MAX_SKS_MAHASISWA,
+  getMataKuliahSks,
+  getDosenUsedSks,
+  getMahasiswaUsedSks,
+  findConflictDosenForMK,
+} from "@/Utils/Helpers/KelasHelpers";
+
+const emptyForm = {
+  kode_kelas: "",
+  nama_kelas: "",
+  mata_kuliah_id: "",
+  dosen_id: "",
+  hari: "Senin",
+  ruang: "",
+  mahasiswa_ids: [],
+};
 
 const HARI_OPTIONS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -6,285 +25,370 @@ const KelasModal = ({
   isOpen,
   onClose,
   onSubmit,
-  selectedData,
+  initialData = null,
   kelasList = [],
-  mahasiswaList = [],
   mataKuliahList = [],
   dosenList = [],
+  mahasiswaList = [],
+  isSubmitting = false,
 }) => {
-  const [form, setForm] = useState({
-    kode_kelas: "",
-    nama_kelas: "",
-    mata_kuliah_id: "",
-    dosen_id: "",
-    hari: "Senin",
-    ruang: "",
-    kapasitas: 40,
-    mahasiswa_ids: [],
-  });
-  const [searchMhs, setSearchMhs] = useState("");
+  const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
-    if (selectedData) {
+    if (!isOpen) return;
+
+    if (initialData) {
       setForm({
-        kode_kelas: selectedData.kode_kelas || "",
-        nama_kelas: selectedData.nama_kelas || "",
-        mata_kuliah_id: selectedData.mata_kuliah_id || "",
-        dosen_id: selectedData.dosen_id || "",
-        hari: selectedData.hari || "Senin",
-        ruang: selectedData.ruang || "",
-        kapasitas: selectedData.kapasitas || 40,
-        mahasiswa_ids: (selectedData.mahasiswa_ids || []).map(Number),
+        kode_kelas: initialData.kode_kelas || "",
+        nama_kelas: initialData.nama_kelas || "",
+        mata_kuliah_id: String(initialData.mata_kuliah_id ?? ""),
+        dosen_id: String(initialData.dosen_id ?? ""),
+        hari: initialData.hari || "Senin",
+        ruang: initialData.ruang || "",
+        mahasiswa_ids: Array.isArray(initialData.mahasiswa_ids)
+          ? initialData.mahasiswa_ids.map(Number)
+          : [],
       });
     } else {
-      setForm({
-        kode_kelas: "",
-        nama_kelas: "",
-        mata_kuliah_id: "",
-        dosen_id: "",
-        hari: "Senin",
-        ruang: "",
-        kapasitas: 40,
-        mahasiswa_ids: [],
-      });
+      setForm(emptyForm);
     }
-    setSearchMhs("");
-  }, [selectedData, isOpen]);
+  }, [isOpen, initialData]);
+
+  const excludeKelasId = initialData?.id ?? null;
+
+  // Cek apakah Mata Kuliah yang dipilih sudah diampu oleh dosen tertentu
+  const lockedDosenKelas = useMemo(() => {
+    if (!form.mata_kuliah_id) return null;
+    return kelasList.find(
+      (k) =>
+        Number(k.mata_kuliah_id) === Number(form.mata_kuliah_id) &&
+        Number(k.id) !== Number(excludeKelasId)
+    );
+  }, [kelasList, form.mata_kuliah_id, excludeKelasId]);
+
+  const selectedSks = useMemo(
+    () => getMataKuliahSks(mataKuliahList, form.mata_kuliah_id),
+    [mataKuliahList, form.mata_kuliah_id]
+  );
 
   if (!isOpen) return null;
 
-  const selectedMk = mataKuliahList.find(
-    (m) => Number(m.id) === Number(form.mata_kuliah_id)
-  );
-  const currentMkSks = Number(selectedMk?.sks || 0);
+  const handleMataKuliahChange = (e) => {
+    const mkId = e.target.value;
+    const existing = kelasList.find(
+      (k) =>
+        Number(k.mata_kuliah_id) === Number(mkId) &&
+        Number(k.id) !== Number(excludeKelasId)
+    );
 
-  const getUsedSksOtherClasses = (mhsId) => {
-    return kelasList
-      .filter((k) => Number(k.id) !== Number(selectedData?.id))
-      .filter((k) =>
-        (k.mahasiswa_ids || []).some((id) => Number(id) === Number(mhsId))
-      )
-      .reduce((total, k) => {
-        const mk = mataKuliahList.find(
-          (m) => Number(m.id) === Number(k.mata_kuliah_id)
-        );
-        return total + Number(mk?.sks || 0);
-      }, 0);
+    setForm((prev) => ({
+      ...prev,
+      mata_kuliah_id: mkId,
+      dosen_id: existing ? String(existing.dosen_id) : prev.dosen_id,
+    }));
   };
 
   const handleToggleMahasiswa = (mhsId) => {
-    const idNum = Number(mhsId);
+    const numId = Number(mhsId);
     setForm((prev) => {
-      const exists = prev.mahasiswa_ids.includes(idNum);
+      const exists = prev.mahasiswa_ids.includes(numId);
       return {
         ...prev,
         mahasiswa_ids: exists
-          ? prev.mahasiswa_ids.filter((id) => id !== idNum)
-          : [...prev.mahasiswa_ids, idNum],
+          ? prev.mahasiswa_ids.filter((id) => id !== numId)
+          : [...prev.mahasiswa_ids, numId],
       };
     });
   };
 
-  const filteredMahasiswa = mahasiswaList.filter((m) => {
-    const q = searchMhs.toLowerCase();
-    return (
-      m.nim?.toLowerCase().includes(q) || m.nama?.toLowerCase().includes(q)
-    );
-  });
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(form);
+
+    if (
+      !form.kode_kelas.trim() ||
+      !form.nama_kelas.trim() ||
+      !form.mata_kuliah_id ||
+      !form.dosen_id ||
+      !form.ruang.trim()
+    ) {
+      toastError("Kode, Nama Kelas, Mata Kuliah, Dosen, dan Ruang wajib diisi!");
+      return;
+    }
+
+    // 1. Aturan 1 Mata Kuliah hanya boleh 1 Dosen
+    const conflict = findConflictDosenForMK(
+      kelasList,
+      form.mata_kuliah_id,
+      form.dosen_id,
+      excludeKelasId
+    );
+    if (conflict) {
+      toastError(
+        "Mata kuliah ini sudah diampu oleh dosen lain (1 Mata Kuliah = 1 Dosen)!"
+      );
+      return;
+    }
+
+    // 2. Cek batas maksimal SKS Dosen
+    const dosen = dosenList.find((d) => Number(d.id) === Number(form.dosen_id));
+    const maxSksDosen = Number(dosen?.max_sks || DEFAULT_MAX_SKS_DOSEN);
+    const usedSksDosen = getDosenUsedSks(
+      kelasList,
+      mataKuliahList,
+      form.dosen_id,
+      excludeKelasId
+    );
+    if (usedSksDosen + selectedSks > maxSksDosen) {
+      toastError(
+        `SKS Dosen melebihi batas (${usedSksDosen + selectedSks} / ${maxSksDosen} SKS)!`
+      );
+      return;
+    }
+
+    // 3. Cek batas maksimal SKS Mahasiswa
+    for (const mhsId of form.mahasiswa_ids) {
+      const mhs = mahasiswaList.find((m) => Number(m.id) === Number(mhsId));
+      const maxSksMhs = Number(mhs?.max_sks || DEFAULT_MAX_SKS_MAHASISWA);
+      const usedSksMhs = getMahasiswaUsedSks(
+        kelasList,
+        mataKuliahList,
+        mhsId,
+        excludeKelasId
+      );
+      if (usedSksMhs + selectedSks > maxSksMhs) {
+        toastError(
+          `Mahasiswa ${mhs?.nama || mhsId} melebihi batas SKS (${
+            usedSksMhs + selectedSks
+          } / ${maxSksMhs} SKS)!`
+        );
+        return;
+      }
+    }
+
+    onSubmit({
+      ...form,
+      kode_kelas: form.kode_kelas.trim(),
+      nama_kelas: form.nama_kelas.trim(),
+      ruang: form.ruang.trim(),
+      mata_kuliah_id: Number(form.mata_kuliah_id),
+      dosen_id: Number(form.dosen_id),
+      mahasiswa_ids: form.mahasiswa_ids.map(Number),
+    });
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-lg font-bold text-gray-800">
-            {selectedData ? "Edit Kelas" : "Tambah Kelas"}
-          </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-gray-800">
+            {initialData ? "Edit Kelas" : "Tambah Kelas"}
+          </h3>
           <button
             type="button"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 text-xl leading-none"
           >
-            ×
+            &times;
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Kode Kelas
               </label>
               <input
-                name="kode_kelas"
+                type="text"
                 value={form.kode_kelas}
-                onChange={handleChange}
-                placeholder="TI-104"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                required
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, kode_kelas: e.target.value }))
+                }
+                placeholder="Contoh: A11.4401"
+                className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
+
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Nama Kelas
               </label>
               <input
-                name="nama_kelas"
+                type="text"
                 value={form.nama_kelas}
-                onChange={handleChange}
-                placeholder="Kelas A"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                required
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, nama_kelas: e.target.value }))
+                }
+                placeholder="Contoh: Pemrograman Web - A"
+                className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Mata Kuliah
-              </label>
-              <select
-                name="mata_kuliah_id"
-                value={form.mata_kuliah_id}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                required
-              >
-                <option value="">-- Pilih Matkul --</option>
-                {mataKuliahList.map((mk) => (
-                  <option key={mk.id} value={mk.id}>
-                    {mk.nama} ({mk.sks} SKS)
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Dosen
-              </label>
-              <select
-                name="dosen_id"
-                value={form.dosen_id}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                required
-              >
-                <option value="">-- Pilih Dosen --</option>
-                {dosenList.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nama}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Mata Kuliah
+            </label>
+            <select
+              value={form.mata_kuliah_id}
+              onChange={handleMataKuliahChange}
+              className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="">-- Pilih Mata Kuliah --</option>
+              {mataKuliahList.map((mk) => (
+                <option key={mk.id} value={mk.id}>
+                  {mk.kode ? `${mk.kode} - ` : ""}
+                  {mk.nama} ({mk.sks} SKS)
+                </option>
+              ))}
+            </select>
+            {lockedDosenKelas && (
+              <p className="text-xs text-amber-600 mt-1">
+                Mata kuliah ini sudah diampu oleh dosen pada kelas{" "}
+                <span className="font-semibold">
+                  {lockedDosenKelas.nama_kelas || lockedDosenKelas.kode_kelas}
+                </span>
+                .
+              </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Dosen Pengampu
+            </label>
+            <select
+              value={form.dosen_id}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, dosen_id: e.target.value }))
+              }
+              className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="">-- Pilih Dosen --</option>
+              {dosenList.map((d) => {
+                const maxSks = Number(d.max_sks || DEFAULT_MAX_SKS_DOSEN);
+                const usedSks = getDosenUsedSks(
+                  kelasList,
+                  mataKuliahList,
+                  d.id,
+                  excludeKelasId
+                );
+                const isConflict =
+                  lockedDosenKelas &&
+                  Number(lockedDosenKelas.dosen_id) !== Number(d.id);
+
+                return (
+                  <option key={d.id} value={d.id} disabled={isConflict}>
+                    {d.nama} ({usedSks}/{maxSks} SKS)
+                    {isConflict ? " - Terkunci MK lain" : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Hari
               </label>
               <select
-                name="hari"
                 value={form.hari}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, hari: e.target.value }))
+                }
+                className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
               >
-                {HARI_OPTIONS.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
+                {HARI_OPTIONS.map((hari) => (
+                  <option key={hari} value={hari}>
+                    {hari}
                   </option>
                 ))}
               </select>
             </div>
+
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Ruang
               </label>
               <input
-                name="ruang"
+                type="text"
                 value={form.ruang}
-                onChange={handleChange}
-                placeholder="H.4.1"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-                required
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, ruang: e.target.value }))
+                }
+                placeholder="Contoh: H.4.1"
+                className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          {/* Checklist Mahasiswa */}
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-semibold text-gray-700">
-                Mahasiswa
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm font-medium text-gray-700">
+                Mahasiswa ({form.mahasiswa_ids.length} dipilih)
               </label>
               <span className="text-xs text-gray-500">
-                {form.mahasiswa_ids.length} dipilih
+                Beban MK: {selectedSks} SKS
               </span>
             </div>
 
-            <input
-              type="text"
-              value={searchMhs}
-              onChange={(e) => setSearchMhs(e.target.value)}
-              placeholder="Cari NIM atau nama..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2"
-            />
+            <div className="max-h-48 overflow-y-auto rounded border border-gray-200 divide-y divide-gray-100">
+              {mahasiswaList.length === 0 ? (
+                <p className="p-3 text-xs text-gray-400">
+                  Belum ada data mahasiswa.
+                </p>
+              ) : (
+                mahasiswaList.map((mhs) => {
+                  const numId = Number(mhs.id);
+                  const checked = form.mahasiswa_ids.includes(numId);
+                  const maxSks = Number(
+                    mhs.max_sks || DEFAULT_MAX_SKS_MAHASISWA
+                  );
+                  const usedSks = getMahasiswaUsedSks(
+                    kelasList,
+                    mataKuliahList,
+                    numId,
+                    excludeKelasId
+                  );
+                  const projectedSks = usedSks + selectedSks;
+                  const exceedsLimit = !checked && projectedSks > maxSks;
 
-            <div className="border border-gray-200 rounded-lg max-h-52 overflow-y-auto divide-y divide-gray-100">
-              {filteredMahasiswa.map((m) => {
-                const isChecked = form.mahasiswa_ids.includes(Number(m.id));
-                const usedOther = getUsedSksOtherClasses(m.id);
-                const displayedSks = usedOther + (isChecked ? currentMkSks : 0);
-                const maxSks = Number(m.max_sks || 24);
-                const isSksFull =
-                  !isChecked && usedOther + currentMkSks > maxSks;
-
-                return (
-                  <label
-                    key={m.id}
-                    className={`flex items-center justify-between px-3 py-2.5 text-sm ${
-                      isSksFull
-                        ? "bg-gray-50 text-gray-400 cursor-not-allowed"
-                        : "hover:bg-blue-50 cursor-pointer"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        disabled={isSksFull}
-                        onChange={() => handleToggleMahasiswa(m.id)}
-                        className="rounded border-gray-300"
-                      />
-                      <div>
-                        <p className="font-medium leading-tight">{m.nama}</p>
-                        <p className="text-xs text-gray-400">{m.nim}</p>
+                  return (
+                    <label
+                      key={mhs.id}
+                      className={`flex items-center justify-between px-3 py-2 text-sm ${
+                        exceedsLimit
+                          ? "bg-gray-50 opacity-60 cursor-not-allowed"
+                          : "hover:bg-blue-50/50 cursor-pointer"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={exceedsLimit}
+                          onChange={() => handleToggleMahasiswa(numId)}
+                          className="rounded border-gray-300"
+                        />
+                        <div>
+                          <p className="font-medium text-gray-800">{mhs.nama}</p>
+                          <p className="text-xs text-gray-500">{mhs.nim}</p>
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="text-xs font-medium">
-                        {displayedSks} / {maxSks} SKS
-                      </p>
-                      {isSksFull && (
-                        <p className="text-[11px] text-red-500 font-medium">
-                          SKS penuh
-                        </p>
-                      )}
-                    </div>
-                  </label>
-                );
-              })}
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          exceedsLimit
+                            ? "bg-red-100 text-red-700"
+                            : "bg-blue-100 text-blue-700"
+                        }`}
+                      >
+                        {usedSks} / {maxSks} SKS
+                      </span>
+                    </label>
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -292,15 +396,16 @@ const KelasModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm bg-blue-600/10 text-blue-700 hover:bg-blue-600/20 rounded-lg font-medium"
+              className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
+              disabled={isSubmitting}
+              className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              Simpan
+              {isSubmitting ? "Menyimpan..." : "Simpan"}
             </button>
           </div>
         </form>

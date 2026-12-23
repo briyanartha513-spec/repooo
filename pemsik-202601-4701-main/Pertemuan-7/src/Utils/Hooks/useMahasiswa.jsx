@@ -8,14 +8,21 @@ import {
 } from "@/Api/mahasiswaService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
+const parsePagedResponse = (res) => {
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const totalHeader = res?.headers?.["x-total-count"];
+  const parsedTotal = Number.parseInt(totalHeader ?? "", 10);
+  return {
+    data: rows,
+    total: Number.isNaN(parsedTotal) ? rows.length : parsedTotal,
+  };
+};
+
 export const useMahasiswa = (query = {}) => {
   return useQuery({
     queryKey: ["mahasiswa", query],
     queryFn: () => getAllMahasiswa(query),
-    select: (res) => ({
-      data: res?.data ?? [],
-      total: parseInt(res.headers["x-total-count"] ?? "0", 10),
-    }),
+    select: parsePagedResponse,
     placeholderData: keepPreviousData,
   });
 };

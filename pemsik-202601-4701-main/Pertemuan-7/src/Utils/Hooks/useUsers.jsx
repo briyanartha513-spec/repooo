@@ -1,13 +1,24 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { getAllUsers, updateUser } from "@/Api/userService";
 import { getCurrentUser } from "@/Utils/Helpers/PermissionHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
-export const useUsers = () => {
+const parsePagedResponse = (res) => {
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const totalHeader = res?.headers?.["x-total-count"];
+  const parsedTotal = Number.parseInt(totalHeader ?? "", 10);
+  return {
+    data: rows,
+    total: Number.isNaN(parsedTotal) ? rows.length : parsedTotal,
+  };
+};
+
+export const useUsers = (query = {}) => {
   return useQuery({
-    queryKey: ["users"],
-    queryFn: getAllUsers,
-    select: (res) => res?.data ?? [],
+    queryKey: ["users", query],
+    queryFn: () => getAllUsers(query),
+    select: parsePagedResponse,
+    placeholderData: keepPreviousData,
   });
 };
 
@@ -18,7 +29,6 @@ export const useUpdateUser = () => {
     onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
 
-      // Jika user yang sedang login ikut diubah, sinkronkan localStorage
       const currentUser = getCurrentUser();
       if (currentUser && Number(currentUser.id) === Number(variables.id)) {
         localStorage.setItem("user", JSON.stringify(res.data));
