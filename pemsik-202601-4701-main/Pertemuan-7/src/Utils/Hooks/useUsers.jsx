@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { getAllUsers, updateUser } from "@/Api/userService";
+import { getAllUsers, updateUser } from "@/api/userService";
 import { getCurrentUser } from "@/Utils/Helpers/PermissionHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 

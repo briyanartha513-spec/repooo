@@ -5,7 +5,7 @@ import {
   createDosen,
   updateDosen,
   deleteDosen,
-} from "@/Api/dosenService";
+} from "@/api/dosenService";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const parsePagedResponse = (res) => {
