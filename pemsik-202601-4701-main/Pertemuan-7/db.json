@@ -1,0 +1,204 @@
+{
+  "dosen": [
+    {
+      "nidn": "0611018801",
+      "nama": "acil",
+      "email": "acil@dosen.ac.id",
+      "id": 1
+    },
+    {
+      "nidn": "0611018802",
+      "nama": "dina",
+      "email": "dina@dosen.ac.id",
+      "id": 2
+    },
+    {
+      "nidn": "0611018803",
+      "nama": "Ujang",
+      "email": "ujang@dosen.ac.id",
+      "id": 3
+    },
+    {
+      "nidn": "0611018802",
+      "nama": "Kirana",
+      "email": "Kirana@mail.com",
+      "id": 4
+    }
+  ],
+  "mataKuliah": [
+    {
+      "kode": "9ok1l",
+      "nama": "Cuci Kering",
+      "sks": 3,
+      "semester": 4,
+      "dosenId": 1,
+      "id": 2
+    },
+    {
+      "kode": "141123",
+      "nama": "Matematika Murni",
+      "sks": 6,
+      "semester": 2,
+      "dosenId": 3,
+      "id": 3
+    },
+    {
+      "kode": "TIF101",
+      "nama": "Sastra Jepang",
+      "sks": 3,
+      "semester": 2,
+      "dosenId": 4,
+      "id": 4
+    },
+    {
+      "kode": "TIF104",
+      "nama": "Kriptografi",
+      "sks": 2,
+      "semester": 7,
+      "dosenId": 1,
+      "id": 5
+    }
+  ],
+  "kelas": [
+    {
+      "id": 1,
+      "kode_kelas": "A11.4401",
+      "nama_kelas": "Pemrograman Sisi Klien - A",
+      "ruang": "H.4.1",
+      "kapasitas": 40,
+      "mata_kuliah_id": 1,
+      "dosen_id": 1,
+      "mahasiswa_ids": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "kode_kelas": "A11.4402",
+      "nama_kelas": "Matematika Murni - B",
+      "ruang": "H.3.2",
+      "kapasitas": 35,
+      "mata_kuliah_id": 3,
+      "dosen_id": 3,
+      "mahasiswa_ids": [
+        5
+      ]
+    },
+    {
+      "kode_kelas": "12341231",
+      "nama_kelas": "pjok",
+      "ruang": "H.31",
+      "kapasitas": 41,
+      "mata_kuliah_id": 2,
+      "dosen_id": 2,
+      "mahasiswa_ids": [],
+      "id": 3
+    },
+    {
+      "kode_kelas": "A11.4408",
+      "nama_kelas": "IPS",
+      "hari": "Senin",
+      "ruang": "h.4.8",
+      "kapasitas": 40,
+      "mata_kuliah_id": 1,
+      "dosen_id": 3,
+      "mahasiswa_ids": [
+        4,
+        3,
+        5
+      ],
+      "id": 4
+    },
+    {
+      "kode_kelas": "TI-02",
+      "nama_kelas": "Kelas R",
+      "hari": "Rabu",
+      "ruang": "H.4.2",
+      "kapasitas": 40,
+      "mata_kuliah_id": 4,
+      "dosen_id": 4,
+      "mahasiswa_ids": [
+        4,
+        3,
+        5
+      ],
+      "id": 5
+    },
+    {
+      "kode_kelas": "A11.4405",
+      "nama_kelas": "Kriptografi",
+      "hari": "Sabtu",
+      "ruang": "H.4.8",
+      "kapasitas": 40,
+      "mata_kuliah_id": 5,
+      "dosen_id": 5,
+      "mahasiswa_ids": [
+        3,
+        5,
+        4
+      ],
+      "id": 7
+    }
+  ],
+  "users": [
+    {
+      "nama": "gilgamesh",
+      "email": "gilgamesh@mail.com",
+      "password": "123412",
+      "role": "mahasiswa",
+      "permissions": [
+        "dashboard:view",
+        "mahasiswa:view",
+        "dosen:view",
+        "mata-kuliah:view",
+        "kelas:view"
+      ],
+      "id": 1
+    },
+    {
+      "nama": "Admin",
+      "email": "admin@mail.com",
+      "password": "123456",
+      "role": "admin",
+      "permissions": [
+        "dashboard:view",
+        "mahasiswa:view",
+        "mahasiswa:create",
+        "mahasiswa:edit",
+        "mahasiswa:delete",
+        "dosen:view",
+        "dosen:create",
+        "dosen:edit",
+        "dosen:delete",
+        "mata-kuliah:view",
+        "mata-kuliah:create",
+        "mata-kuliah:edit",
+        "mata-kuliah:delete",
+        "kelas:view",
+        "kelas:create",
+        "kelas:edit",
+        "kelas:delete",
+        "users:manage"
+      ],
+      "id": 2
+    }
+  ],
+  "mahasiswa": [
+    {
+      "nim": "A11.2024.15712",
+      "nama": "dinow",
+      "id": 3
+    },
+    {
+      "nim": "A11.2024.15713",
+      "nama": "jofun",
+      "id": 4
+    },
+    {
+      "nim": "A11.2024.15714",
+      "nama": "irgi",
+      "id": 5
+    }
+  ]
+}
